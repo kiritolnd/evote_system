@@ -1,76 +1,83 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "mysql"
-  // The `url` property is not supported in Prisma 7 schema files.
-  // Move connection URLs for Migrate to `prisma.config.ts`.
-  // For local development, set the DATABASE_URL env var and configure
-  // migration connection details inside `prisma.config.ts` as needed.
+  url      = env("DATABASE_URL")
 }
 
-enum ElectionStatus {
-  upcoming
-  active
-  closed
+model candidate {
+  id         Int      @id @default(autoincrement())
+  name       String
+  electionId Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now())
+  election   election @relation(fields: [electionId], references: [id], onDelete: Cascade, map: "Candidate_electionId_fkey")
+  vote       vote[]
+
+  @@index([electionId], map: "Candidate_electionId_fkey")
 }
 
-enum UserRole {
-  admin
-  operador
-  votar
+model election {
+  id        Int             @id @default(autoincrement())
+  name      String
+  date      DateTime
+  status    election_status @default(upcoming)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @default(now())
+  candidate candidate[]
+  vote      vote[]
 }
 
-model Election {
-  id          Int             @id @default(autoincrement())
-  name        String
-  date        DateTime
-  status      ElectionStatus  @default(upcoming)
-  candidates  Candidate[]
-  votes       Vote[]
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @default(now())
-}
-
-model Voter {
+model user {
   id        Int       @id @default(autoincrement())
   name      String
-  dni       String    @unique
-  role      UserRole  @default(votar)
-  votes     Vote[]
+  email     String    @unique(map: "User_email_key")
+  password  String
+  role      user_role @default(VOTER)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @default(now())
 }
 
-model Candidate {
-  id          Int       @id @default(autoincrement())
-  name        String
-  electionId  Int
-  election    Election  @relation(fields: [electionId], references: [id], onDelete: Cascade)
-  votes       Vote[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @default(now())
-}
-
-model Vote {
+model vote {
   id          Int       @id @default(autoincrement())
   voterId     Int
   electionId  Int
   candidateId Int
   timestamp   DateTime  @default(now())
-  
-  voter       Voter     @relation(fields: [voterId], references: [id], onDelete: Cascade)
-  election    Election  @relation(fields: [electionId], references: [id], onDelete: Cascade)
-  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  candidate   candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade, map: "Vote_candidateId_fkey")
+  election    election  @relation(fields: [electionId], references: [id], onDelete: Cascade, map: "Vote_electionId_fkey")
+  voter       voter     @relation(fields: [voterId], references: [id], onDelete: Cascade, map: "Vote_voterId_fkey")
 
-  @@unique([voterId, electionId])
-  @@index([electionId])
-  @@index([candidateId])
+  @@unique([voterId, electionId], map: "Vote_voterId_electionId_key")
+  @@index([candidateId], map: "Vote_candidateId_idx")
+  @@index([electionId], map: "Vote_electionId_idx")
+}
+
+model voter {
+  id        Int        @id @default(autoincrement())
+  name      String
+  dni       String     @unique(map: "Voter_dni_key")
+  role      voter_role @default(votar)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @default(now())
+  vote      vote[]
+}
+
+enum election_status {
+  upcoming
+  active
+  closed
+}
+
+enum voter_role {
+  admin
+  operador
+  votar
+}
+
+enum user_role {
+  ADMIN
+  VOTER
 }

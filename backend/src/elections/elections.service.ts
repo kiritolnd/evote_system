@@ -9,14 +9,14 @@ export class ElectionsService {
   constructor(private prisma: PrismaService) {}
 
   async create(createElectionDto: CreateElectionDto) {
-    const data: Prisma.ElectionCreateInput = {
+    const data: Prisma.electionCreateInput = {
       name: createElectionDto.name,
       status: createElectionDto.status || 'upcoming',
       date: new Date(createElectionDto.date),
     };
     return await this.prisma.election.create({
       data,
-      include: { candidates: true },
+      include: { candidate: true },
     });
   }
 
@@ -28,7 +28,7 @@ export class ElectionsService {
       endDate?: Date;
     },
   ) {
-    const where: Prisma.ElectionWhereInput = {};
+    const where: Prisma.electionWhereInput = {};
 
     if (filters?.status) {
       where.status = filters.status;
@@ -53,9 +53,9 @@ export class ElectionsService {
     return await this.prisma.election.findMany({
       where,
       include: {
-        candidates: true,
+        candidate: true,
         _count: {
-          select: { votes: true },
+          select: { vote: true },
         },
       },
       orderBy: { date: 'asc' },
@@ -66,8 +66,8 @@ export class ElectionsService {
     return await this.prisma.election.findUnique({
       where: { id },
       include: {
-        candidates: true,
-        votes: {
+        candidate: true,
+        vote: {
           include: {
             voter: { select: { id: true, name: true } },
             candidate: { select: { id: true, name: true } },
@@ -81,7 +81,7 @@ export class ElectionsService {
     return await this.prisma.election.update({
       where: { id },
       data: updateElectionDto,
-      include: { candidates: true },
+      include: { candidate: true },
     });
   }
 
@@ -103,15 +103,15 @@ export class ElectionsService {
     const election = await this.prisma.election.findUnique({
       where: { id },
       include: {
-        candidates: {
+        candidate: {
           include: {
             _count: {
-              select: { votes: true },
+              select: { vote: true },
             },
           },
         },
         _count: {
-          select: { votes: true },
+          select: { vote: true },
         },
       },
     });
@@ -120,14 +120,14 @@ export class ElectionsService {
       throw new NotFoundException('Elección no encontrada');
     }
 
-    const totalVotes = election._count.votes;
+    const totalVotes = election._count.vote;
 
-    const results = election.candidates
+    const results = election.candidate
       .map((candidate) => ({
         candidateId: candidate.id,
         candidateName: candidate.name,
-        votes: candidate._count.votes,
-        percentage: totalVotes > 0 ? (candidate._count.votes / totalVotes) * 100 : 0,
+        votes: candidate._count.vote,
+        percentage: totalVotes > 0 ? (candidate._count.vote / totalVotes) * 100 : 0,
       }))
       .sort((a, b) => b.votes - a.votes);
 
@@ -136,7 +136,7 @@ export class ElectionsService {
       electionName: election.name,
       status: election.status,
       totalVotes,
-      totalCandidates: election.candidates.length,
+      totalCandidates: election.candidate.length,
       results,
     };
   }
