@@ -7,17 +7,33 @@ export class VotesService {
   constructor(private prisma: PrismaService) {}
 
   async create(createVoteDto: CreateVoteDto) {
-    // Validar que el votante existe
-    const voter = await this.prisma.voter.findUnique({
-      where: { id: createVoteDto.voterId },
-    });
+    // Validar que el votante existe; si no existe, intentar crear uno a partir del user
+    let voter = await this.prisma.voter.findUnique({ where: { id: createVoteDto.voterId } });
+
+    if (!voter) {
+      const possibleUser = await this.prisma.user.findUnique({ where: { id: createVoteDto.voterId } });
+      if (possibleUser) {
+        const autoDni = `user-${possibleUser.id}`;
+        // primero intentar buscar por dni (por si ya existe)
+        voter = await this.prisma.voter.findUnique({ where: { dni: autoDni } });
+        if (!voter) {
+          try {
+            voter = await this.prisma.voter.create({
+              data: { name: possibleUser.name, dni: autoDni, role: 'votar' },
+            });
+          } catch (e) {
+            // si hubo condición de carrera por unique constraint, volver a buscar
+            voter = await this.prisma.voter.findUnique({ where: { dni: autoDni } });
+          }
+        }
+      }
+    }
 
     if (!voter) {
       throw new NotFoundException('Votante no encontrado');
     }
 
     // Validar que el votante tenga rol para votar
-    // Solo usuarios con rol 'votar' pueden emitir votos
     if (voter.role !== 'votar') {
       throw new BadRequestException('Solo usuarios con rol "votar" pueden emitir votos');
     }
@@ -45,23 +61,24 @@ export class VotesService {
     }
 
     // Validar que el votante no haya votado en esta elección antes (unique constraint)
+    const voterIdToUse = voter.id;
     const existingVote = await this.prisma.vote.findUnique({
       where: {
         voterId_electionId: {
-          voterId: createVoteDto.voterId,
+          voterId: voterIdToUse,
           electionId: createVoteDto.electionId,
         },
       },
     });
 
     if (existingVote) {
-      throw new BadRequestException('Este votante ya ha votado en esta elección');
+      throw new BadRequestException('Su voto ya fue emitido');
     }
 
     // Crear el voto
     return await this.prisma.vote.create({
       data: {
-        voterId: createVoteDto.voterId,
+        voterId: voterIdToUse,
         electionId: createVoteDto.electionId,
         candidateId: createVoteDto.candidateId,
       },

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Query, UseGuards, BadRequestException } from '@nestjs/common';
 import { VotesService } from './votes.service';
 import { CreateVoteDto } from './dto/create-vote.dto';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -11,8 +11,13 @@ export class VotesController {
   @Post()
   @UseGuards(RolesGuard)
   @Roles('VOTER')
-  create(@Body() createVoteDto: CreateVoteDto) {
-    return this.votesService.create(createVoteDto);
+  async create(@Body() createVoteDto: CreateVoteDto) {
+    try {
+      return await this.votesService.create(createVoteDto);
+    } catch (err: any) {
+      // Normalizar errores para que no retornen 500
+      throw new BadRequestException(err.message || 'Error al crear voto');
+    }
   }
 
   @Get()

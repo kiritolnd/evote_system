@@ -1,0 +1,188 @@
+.details {
+  padding: 1rem;
+}
+
+.details__header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.details__title {
+  font-size: 1.25rem;
+  margin: 0;
+  color: #ffffff;
+}
+
+.details__status {
+  background: #0173ed;
+  color: #ffffff;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.candidates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.candidate {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: #2f2f2f;
+  border: 1px solid #353535;
+  border-radius: 10px;
+  box-shadow: rgba(50, 50, 93, 0.25) 0px 30px 50px -12px inset, 
+              rgba(0, 0, 0, 0.3) 0px 18px 26px -18px inset;
+  cursor: pointer;
+  transition: 400ms;
+}
+
+.candidate:hover {
+  transform: scale(1.1);
+}
+
+.candidates:hover > .candidate:not(:hover) {
+  filter: blur(10px);
+  transform: scale(0.9);
+}
+
+.candidate__color {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.candidate__name {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.candidate__actions {
+  margin-left: auto;
+}
+
+.candidate__vote {
+  background: #10b981;
+  border: none;
+  color: white;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background-color 0.3s ease;
+}
+
+.candidate__vote:hover {
+  background: #059669;
+}
+
+.candidate__vote_disabled {
+  background: #444444;
+  border: none;
+  color: #cccccc;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  cursor: not-allowed;
+  font-weight: 600;
+}
+
+.candidate--selected {
+  outline: 2px solid rgba(16,185,129,0.5);
+  box-shadow: 0 4px 14px rgba(16,185,129,0.3);
+}
+
+.loading, .error {
+  padding: 1rem;
+  color: #ffffff;
+}
+
+.send {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.send__btn {
+  background: #0173ed;
+  color: white;
+  border: none;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+  transition: background-color 0.3s ease;
+}
+
+.send__btn:hover {
+  background: #3f95f2;
+}
+
+.send__btn:disabled {
+  background: #444444;
+  cursor: not-allowed;
+}
+
+.send__msg {
+  color: #ffe082;
+  font-weight: 600;
+}
+
+/* Overlay similar style to login modal */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px);
+  z-index: 2000;
+}
+
+.overlay__card {
+  background-color: #2f2f2f;
+  padding: 32px;
+  border-radius: 10px;
+  box-shadow: rgb(31 31 31 / 17%) 0px -23px 25px 0px inset,
+    rgb(108 108 108 / 23%) 0px -36px 30px 0px inset,
+    rgba(0, 0, 0, 0.1) 0px -79px 40px 0px inset,
+    rgba(0, 0, 0, 0.06) 0px 2px 1px,
+    rgba(0, 0, 0, 0.09) 0px 4px 2px,
+    rgba(0, 0, 0, 0.09) 0px 8px 4px,
+    rgba(0, 0, 0, 0.09) 0px 16px 8px,
+    rgba(0, 0, 0, 0.09) 0px 32px 16px;
+  color: #ffffff;
+  max-width: 420px;
+  text-align: center;
+}
+
+.overlay__title {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.overlay__text {
+  color: #ffe082;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.overlay__close {
+  background: #0173ed;
+  color: white;
+  border: none;
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+}
