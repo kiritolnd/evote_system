@@ -68,3 +68,104 @@
     15 - nest g resource elections
     <!-- Este comando nos va a generar un módulo llamado elections schematic resource crea la estructura básica para un módulo que sigue el patrón CRUD (Create, Read, Update, Delete). Es decir, va a preparar todo lo necesario para manejar una entidad en tu aplicación -->
     Elegimos REST API y colocamos que sí y para que nos haga el crud
+
+**Descripción del proyecto**
+
+Este repositorio contiene una aplicación de votación con backend en NestJS y base de datos gestionada por Prisma (MySQL), y un frontend en React + Vite.
+
+**Instalación rápida**
+
+- Backend (desde la raíz del repo):
+
+    ```bash
+    cd backend
+    npm install
+    cp .env.example .env   # o crear .env con DATABASE_URL
+    npx prisma generate
+    npx prisma migrate deploy   # o npx prisma db push en dev
+    npm run start:dev
+    ```
+
+- Frontend:
+
+    ```bash
+    cd Frontend
+    npm install
+    npm run dev
+    ```
+
+**Archivos importantes**
+
+- [backend/package.json](backend/package.json) — scripts útiles: `start`, `start:dev`, `test`, `test:e2e`, `build`.
+- [Frontend/package.json](Frontend/package.json) — scripts útiles: `dev`, `build`, `lint`, `preview`.
+- [backend/prisma/schema.prisma](backend/prisma/schema.prisma) — modelos de datos.
+- [backend/.env](backend/.env) — configuración de `DATABASE_URL`.
+
+**Endpoints resumidos (Base URL: http://localhost:3000)**
+
+- GET `/` — saludo.
+- POST `/auth/register` — registro. body: `{ name, email, password }`.
+- POST `/auth/login` — login. body: `{ email, password }`.
+- POST `/users/register` — crear `user`.
+- GET `/users`, GET `/users/:id`.
+- Voters: POST `/voters`, GET `/voters`, GET/PATCH/DELETE `/voters/:id`.
+- Elections: POST `/elections` (ADMIN), GET `/elections`, GET `/elections/:id`, GET `/elections/:id/results`, PATCH/DELETE `/elections/:id`.
+- Candidates: POST `/candidates` (ADMIN), GET `/candidates`, GET/PATCH/DELETE `/candidates/:id`.
+- Votes: POST `/votes` (VOTER), GET `/votes` (ADMIN), GET/DELETE `/votes/:id`.
+
+Nota: los endpoints que requieren roles están protegidos por `RolesGuard` y esperan el header `x-auth-token` o `authorization` cuyo valor es el `id` del `user` (token simple usado en este proyecto para pruebas locales).
+
+**Variables de entorno mínimas**
+
+Crear `backend/.env` con al menos:
+
+```
+DATABASE_URL="mysql://USER:PASSWORD@HOST:PORT/DATABASE"
+```
+
+**Cómo crear cuentas de prueba (admin / operador)**
+
+1. Registrar usuario via `POST /auth/register` o `POST /users/register`.
+2. Asignar rol `ADMIN` directamente en la base de datos si se necesita privilegios:
+
+```sql
+UPDATE `user` SET role='ADMIN' WHERE email='admin@example.com';
+```
+
+3. Para crear un `operador` del dominio `voter`:
+
+```bash
+curl -X POST http://localhost:3000/voters -H "Content-Type: application/json" -d '{"name":"Operador Uno","dni":"OP123","role":"operador"}'
+```
+
+Si quieres que el `operador` utilice endpoints protegidos por `RolesGuard`, crea también un `user` y asígnale `role='VOTER'` y luego haz login para obtener el token (el id de usuario).
+
+**Pruebas**
+
+- Backend unit / e2e:
+
+```bash
+cd backend
+npm run test
+npm run test:e2e
+```
+
+- Frontend:
+
+```bash
+cd Frontend
+npm run lint
+npm run build
+```
+
+**Seed / script de ejemplo (manual)**
+
+Puedes insertar usuarios de prueba usando `Prisma Studio` o un pequeño script Node que use `@prisma/client` para crear `admin` y `operador`. Si quieres, genero ese script y lo añado bajo `backend/prisma/seed.ts`.
+
+---
+
+Si te parece bien, puedo:
+- Añadir un script `seed` para crear `admin` / `operador` automáticamente.
+- Unir parte del contenido de `READMEFINAL.md` en este archivo o mantenerlos separados.
+
+Fin del archivo.

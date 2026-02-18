@@ -56,6 +56,7 @@ const RegisterForm: React.FC = () => {
       }
       closeRegister();
     } catch (err) {
+      console.error(err);
       setServerError('No se pudo conectar al servidor');
     }
   };

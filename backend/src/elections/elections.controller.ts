@@ -1,15 +1,23 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards, BadRequestException } from '@nestjs/common';
 import { ElectionsService } from './elections.service';
 import { CreateElectionDto } from './dto/create-election.dto';
 import { UpdateElectionDto } from './dto/update-election.dto';
+import { Roles } from '../common/decorators/roles.decorator';
+import { RolesGuard } from '../common/guards/roles.guard';
 
 @Controller('elections')
 export class ElectionsController {
   constructor(private readonly electionsService: ElectionsService) {}
 
   @Post()
-  create(@Body() createElectionDto: CreateElectionDto) {
-    return this.electionsService.create(createElectionDto);
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  async create(@Body() createElectionDto: CreateElectionDto) {
+    try {
+      return await this.electionsService.create(createElectionDto);
+    } catch (err: any) {
+      throw new BadRequestException(err.message || 'Error al crear elección');
+    }
   }
 
   @Get()

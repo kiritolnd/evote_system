@@ -1,15 +1,23 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards, BadRequestException } from '@nestjs/common';
 import { CandidatesService } from './candidates.service';
 import { CreateCandidateDto } from './dto/create-candidate.dto';
 import { UpdateCandidateDto } from './dto/update-candidate.dto';
+import { Roles } from '../common/decorators/roles.decorator';
+import { RolesGuard } from '../common/guards/roles.guard';
 
 @Controller('candidates')
 export class CandidatesController {
   constructor(private readonly candidatesService: CandidatesService) {}
 
   @Post()
-  create(@Body() createCandidateDto: CreateCandidateDto) {
-    return this.candidatesService.create(createCandidateDto);
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  async create(@Body() createCandidateDto: CreateCandidateDto) {
+    try {
+      return await this.candidatesService.create(createCandidateDto);
+    } catch (err: any) {
+      throw new BadRequestException(err.message || 'Error al crear candidato');
+    }
   }
 
   @Get()

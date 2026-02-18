@@ -47,6 +47,7 @@ const LoginForm: React.FC = () => {
       }
       closeLogin();
     } catch (err) {
+      console.error(err);
       setServerError('No se pudo conectar al servidor');
     }
   };

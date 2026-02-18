@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import styles from './ElectionDetails.module.css';
+import ElectionResultsChart from '../components/admin/ElectionResultsChart';
 
 interface Election {
   id: number;
@@ -29,6 +30,10 @@ const ElectionDetails: React.FC = () => {
   const [overlayVisible, setOverlayVisible] = useState(false);
   const [overlayText, setOverlayText] = useState('');
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!!localStorage.getItem('token'));
+  const userStr = localStorage.getItem('user');
+  const user = userStr ? JSON.parse(userStr) : null;
+  const isAdmin = user?.role === 'ADMIN';
+  const [newCandidateName, setNewCandidateName] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -78,6 +83,47 @@ const ElectionDetails: React.FC = () => {
       </header>
 
       <section className={styles['candidates']}>
+        {isAdmin && election && (
+          <ElectionResultsChart electionId={election.id} />
+        )}
+        {isAdmin && (
+          <div style={{ marginBottom: 12 }}>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newCandidateName) return;
+                const token = localStorage.getItem('token');
+                try {
+                  const res = await fetch('http://localhost:3000/candidates', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'x-auth-token': token || '',
+                    },
+                    body: JSON.stringify({ name: newCandidateName, electionId: election.id }),
+                  });
+                  if (!res.ok) {
+                    const d = await res.json().catch(() => ({}));
+                    setMessage(d.message || `Error status ${res.status}`);
+                  } else {
+                    setNewCandidateName('');
+                    // recargar candidatos
+                    const cRes = await fetch(`http://localhost:3000/candidates?electionId=${election.id}`);
+                    if (cRes.ok) {
+                      const cData = await cRes.json();
+                      setCandidates(cData);
+                    }
+                  }
+                } catch (err: any) {
+                  setMessage('Error al crear candidato');
+                }
+              }}
+            >
+              <input placeholder="Nombre candidato" value={newCandidateName} onChange={(e) => setNewCandidateName(e.target.value)} />
+              <button type="submit">Agregar candidato</button>
+            </form>
+          </div>
+        )}
         {candidates.map((c, i) => {
           const isSelected = selectedCandidate === c.id;
           const canVote = election.status === 'active' && isAuthenticated;
@@ -150,18 +196,21 @@ const ElectionDetails: React.FC = () => {
                 });
 
                 const data = await res.json().catch(() => ({}));
+                const serverMsg = data.message || `Error al enviar voto (status ${res.status})`;
                 if (!res.ok) {
-                  const serverMsg = data.message || `Error al enviar voto (status ${res.status})`;
-                  // si el servidor indica que ya votó, mostrar overlay con mensaje claro
-                  if (/ya ha votado|ya fue emitido|ya votado|ya votó|ya emit/i.test(serverMsg)) {
+                  // si el servidor indica que ya votó (o devuelve 409), mostrar overlay con mensaje claro
+                  if (res.status === 409 || /ya ha votado|ya fue emitido|ya votado|ya votó|ya emit/i.test(serverMsg)) {
                     setOverlayText('Ya realizaste un voto en esta elección');
                     setOverlayVisible(true);
                   } else {
                     setMessage(serverMsg);
                   }
                 } else {
-                  setMessage('Voto enviado correctamente');
+                  // mostrar modal igual que el caso de 'ya votó' para mantener formato consistente
+                  setOverlayText('Voto enviado correctamente');
+                  setOverlayVisible(true);
                   setSelectedCandidate(null);
+                  setMessage('');
                 }
               } catch (err: any) {
                 setMessage('No se pudo conectar con el servidor');
